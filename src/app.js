@@ -427,6 +427,7 @@ function exerciseCard(key, name, icon, type) {
     </div>
     <div class="progress-track"><div class="progress-fill" style="width:${progress}%;background:${result ? RANK_COLORS[result.rank] : "#6f7d86"}"></div></div>
     <div class="exercise-actions"><span class="muted small">${next ? `Prochain: ${next.rank} ${next.division}` : "Grade maximal atteint"}</span><button class="text-btn" data-record="${escapeHtml(key)}">Saisir</button></div>
+    ${rankTargetsHtml(thresholds, type, { name })}
   </article>`;
 }
 
@@ -445,6 +446,47 @@ function earnedBadge(result) {
   if (!result) return `<div class="earned-badge-frame empty"><span>Badge<br>à débloquer</span></div>`;
   const slug = result.rank.toLowerCase().replaceAll(" ", "-");
   return `<div class="earned-badge-frame"><img src="${BASE_URL}badges/${slug}-${result.division}.png" alt="Badge ${escapeHtml(result.rank)} ${result.division}" loading="lazy"></div>`;
+}
+
+function rankTargetsHtml(thresholds, type, options = {}) {
+  const bodyWeight = Number(state.profile.weight);
+  const hasBodyWeight = Number.isFinite(bodyWeight) && bodyWeight > 0;
+  const rankSlug = rank => rank.toLowerCase().replaceAll(" ", "-");
+  const formatNumber = value => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(value);
+  const formatKg = value => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} kg`;
+  let note;
+  let formatTarget;
+
+  if (type === "muscle") {
+    const dumbbell = ["Développé couché haltères", "Curl biceps haltères", "Curl marteau"].includes(options.name);
+    note = hasBodyWeight
+      ? `Ratio minimal · charge équivalente à 10 reps calculée pour ${formatKg(bodyWeight)} de poids de corps${dumbbell ? " (par haltère)" : ""}.`
+      : `Ratios minimaux · renseigne ton poids de corps${dumbbell ? " (charge par haltère)" : ""} pour voir les charges cibles.`;
+    formatTarget = threshold => `<strong>${formatNumber(threshold)}×</strong><small>${hasBodyWeight ? `${formatKg(threshold * bodyWeight)} eq. 10 reps${dumbbell ? " / haltère" : ""}` : "ratio requis"}</small>`;
+  } else if (type === "power") {
+    note = hasBodyWeight
+      ? `Ratio minimal de 1RM calculé pour ${formatKg(bodyWeight)} de poids de corps.`
+      : "Ratios minimaux de 1RM · renseigne ton poids de corps pour voir les charges cibles.";
+    formatTarget = threshold => `<strong>${formatNumber(threshold)}×</strong><small>${hasBodyWeight ? `1RM ${formatKg(threshold * bodyWeight)}` : "ratio requis"}</small>`;
+  } else if (type === "cal") {
+    note = "Nombre minimal de répétitions strictes en une série.";
+    formatTarget = threshold => `<strong>${threshold}</strong><small>répétitions</small>`;
+  } else {
+    note = `Chrono maximum pour le tableau ${options.sex === "Femme" ? "femmes" : "hommes"}.`;
+    formatTarget = threshold => `<strong>${secondsToTime(threshold)}</strong><small>temps limite</small>`;
+  }
+
+  return `<details class="rank-targets">
+    <summary>Objectifs des rangs</summary>
+    <p class="rank-targets-note">${note}</p>
+    <div class="rank-targets-scroll"><table class="rank-targets-table">
+      <thead><tr><th scope="col">Rang</th><th scope="col">Niv. 1</th><th scope="col">Niv. 2</th><th scope="col">Niv. 3</th></tr></thead>
+      <tbody>${RANKS.map((rank, rankIndex) => `<tr>
+        <th scope="row"><span class="rank-target-name"><img src="${BASE_URL}badges/${rankSlug(rank)}-1.png" alt="" loading="lazy"><span style="color:${RANK_COLORS[rank]}">${escapeHtml(rank)}</span></span></th>
+        ${thresholds[rankIndex].map(threshold => `<td>${formatTarget(threshold)}</td>`).join("")}
+      </tr>`).join("")}</tbody>
+    </table></div>
+  </details>`;
 }
 
 function categoryPage(type) {
@@ -480,6 +522,7 @@ function runningCard(name, index) {
     </div>
     <div class="progress-track"><div class="progress-fill" style="width:${progress}%;background:${result ? RANK_COLORS[result.rank] : "#6f7d86"}"></div></div>
     <div class="exercise-actions"><span class="muted small">${next ? `Prochain: ${next.rank} ${next.division}` : "Grade maximal atteint"}</span><button class="text-btn" data-record="${escapeHtml(key)}">Saisir</button></div>
+    ${rankTargetsHtml(table, "run", { sex })}
   </article>`;
 }
 
