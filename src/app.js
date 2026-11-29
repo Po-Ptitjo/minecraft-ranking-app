@@ -22,15 +22,124 @@ const defaultState = {
   femaleRunning: null
 };
 
+const STORAGE_KEY = "minecraft-ranking-state";
+const BACKUP_KEY = "minecraft-ranking-state-backup";
+const STORAGE_VERSION = 1;
+let storageWarning = "";
+let storageReadOnly = false;
+let recoveredFromBackup = false;
+
+function normalizeState(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Le fichier ne contient pas de données de profil valides.");
+  }
+  if (data.performances != null && (typeof data.performances !== "object" || Array.isArray(data.performances))) {
+    throw new Error("Le fichier contient un historique de performances invalide.");
+  }
+  return {
+    ...defaultState,
+    ...data,
+    profile: { ...defaultProfile, ...(data.profile || {}) },
+    performances: data.performances || {}
+  };
+}
+
+function decodeState(raw) {
+  const parsed = JSON.parse(raw);
+  if (parsed?.schemaVersion != null) {
+    if (parsed.schemaVersion > STORAGE_VERSION) {
+      storageReadOnly = true;
+      throw new Error("Ces données proviennent d’une version plus récente de l’application.");
+    }
+    return normalizeState(parsed.data);
+  }
+  return normalizeState(parsed);
+}
+
 function loadState() {
-  try { return { ...defaultState, ...JSON.parse(localStorage.getItem("minecraft-ranking-state") || "{}") }; }
-  catch { return structuredClone(defaultState); }
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { return decodeState(saved); }
+    catch (error) {
+      const backup = localStorage.getItem(BACKUP_KEY);
+      if (backup) {
+        try {
+          recoveredFromBackup = true;
+          storageWarning = `${error.message} Une sauvegarde locale a été récupérée; exporte-la pour la conserver.`;
+          return decodeState(backup);
+        } catch { }
+      }
+      storageReadOnly = true;
+      storageWarning = `${error.message} Les données n’ont pas été remplacées. Exporte ou importe une sauvegarde avant de modifier le profil.`;
+      return structuredClone(defaultState);
+    }
+  }
+  const backup = localStorage.getItem(BACKUP_KEY);
+  if (backup) {
+    try {
+      recoveredFromBackup = true;
+      storageWarning = "Les données principales sont absentes; une sauvegarde locale a été récupérée.";
+      return decodeState(backup);
+    } catch (error) {
+      storageReadOnly = true;
+      storageWarning = `${error.message} Les données n’ont pas été remplacées.`;
+    }
+  }
+  return structuredClone(defaultState);
 }
 
 let state = loadState();
 let route = location.hash.slice(1) || "dashboard";
 
-function save() { localStorage.setItem("minecraft-ranking-state", JSON.stringify(state)); }
+function save() {
+  if (storageReadOnly) {
+    alert(storageWarning || "Le stockage est en lecture seule pour protéger tes données.");
+    return false;
+  }
+  try {
+    const current = localStorage.getItem(STORAGE_KEY);
+    if (current && !recoveredFromBackup) localStorage.setItem(BACKUP_KEY, current);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      schemaVersion: STORAGE_VERSION,
+      savedAt: new Date().toISOString(),
+      data: state
+    }));
+    recoveredFromBackup = false;
+    storageWarning = "";
+    return true;
+  } catch (error) {
+    alert(`Impossible d’enregistrer les données dans ce navigateur. Exporte une sauvegarde et libère de l’espace. (${error.message})`);
+    return false;
+  }
+}
+
+function exportBackup() {
+  const contents = JSON.stringify({
+    schemaVersion: STORAGE_VERSION,
+    savedAt: new Date().toISOString(),
+    data: state
+  }, null, 2);
+  const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `minecraft-ranking-backup-${new Date().toISOString().slice(0,10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function importBackup(file) {
+  const imported = normalizeState(decodeState(await file.text()));
+  const previous = state;
+  state = imported;
+  if (!save()) {
+    state = previous;
+    return false;
+  }
+  closeModal();
+  render();
+  return true;
+}
+
 function navigate(next) { location.hash = next; route = next; render(); }
 
 window.addEventListener("hashchange", () => {
@@ -201,6 +310,7 @@ function dashboard() {
 
   return `<main class="main">
     <div class="page-head"><div><div class="eyebrow">Profil joueur</div><h1>Dashboard</h1></div></div>
+    ${storageWarning ? `<div class="warning" style="margin-bottom:16px">${escapeHtml(storageWarning)}</div>` : ""}
     <section class="grid dashboard-grid">
       <article class="profile-card">
         <div class="profile-row">
@@ -380,12 +490,18 @@ function openProfileModal() {
         <div class="avatar" id="profile-photo-preview">${p.avatarPhoto ? `<img class="avatar-image" src="${escapeHtml(p.avatarPhoto)}" alt="Aperçu de la photo">` : escapeHtml(p.avatar || p.nickname?.[0] || "S")}</div>
         <input id="profile-photo" type="file" accept="image/*">
       </div></div>
+      <div class="warning full">Les données sont enregistrées dans ce navigateur et restent après les mises à jour du site. Elles ne sont pas synchronisées entre appareils; télécharge une sauvegarde JSON régulièrement.</div>
+      <div class="field full"><label>Sauvegarde des données</label><div class="data-backup-actions">
+        <button class="secondary" type="button" id="export-data">Exporter en JSON</button>
+        <label class="secondary import-backup-label">Importer une sauvegarde<input id="import-data" type="file" accept="application/json,.json"></label>
+      </div></div>
       <div class="field"><label>Sexe</label><select id="profile-sex"><option ${p.sex==="Homme"?"selected":""}>Homme</option><option ${p.sex==="Femme"?"selected":""}>Femme</option><option ${p.sex==="Autre"?"selected":""}>Autre</option></select></div>
       <div class="field"><label>Âge facultatif</label><input id="profile-age" type="number" min="10" max="100" value="${escapeHtml(p.age)}"></div>
       <div class="field"><label>Poids actuel (kg)</label><input id="profile-weight" type="number" min="30" max="300" step="0.1" value="${p.weight}"></div>
       <div class="field"><label>Taille (cm)</label><input id="profile-height" type="number" min="120" max="250" value="${escapeHtml(p.height)}"></div>
     </div>
   `, async () => {
+    const previousProfile = { ...state.profile };
     state.profile.nickname = document.querySelector("#profile-nickname").value.trim() || "Joueur";
     state.profile.avatar = document.querySelector("#profile-avatar").value.trim() || state.profile.nickname[0];
     if (selectedPhoto) state.profile.avatarPhoto = selectedPhoto;
@@ -393,7 +509,19 @@ function openProfileModal() {
     state.profile.age = document.querySelector("#profile-age").value;
     state.profile.weight = Number(document.querySelector("#profile-weight").value);
     state.profile.height = Number(document.querySelector("#profile-height").value);
-    save(); closeModal(); render();
+    if (!save()) {
+      state.profile = previousProfile;
+      return;
+    }
+    closeModal(); render();
+  });
+  document.querySelector("#export-data").addEventListener("click", exportBackup);
+  document.querySelector("#import-data").addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try { await importBackup(file); }
+    catch (error) { alert(`Sauvegarde invalide : ${error.message}`); }
+    event.target.value = "";
   });
   document.querySelector("#profile-photo").addEventListener("change", async event => {
     const file = event.target.files?.[0];
@@ -451,9 +579,14 @@ function modal(title, body, onSave) {
     const index = Number(data.slice(lastColon+1));
     const history = state.performances[key];
     if (!Array.isArray(history) || !Number.isInteger(index) || index < 0 || index >= history.length) return;
+    const removed = history[index];
     history.splice(index,1);
     if (history.length === 0) delete state.performances[key];
-    save();
+    if (!save()) {
+      const current = state.performances[key] || (state.performances[key] = []);
+      current.splice(index,0,removed);
+      return;
+    }
     closeModal();
     render();
     openRecordModal(key);
@@ -513,13 +646,18 @@ function openRecordModal(key) {
       const h = Number(document.querySelector("#rec-h").value), m = Number(document.querySelector("#rec-m").value), s = Number(document.querySelector("#rec-s").value);
       perf = {...perf,sex:document.querySelector("#rec-sex").value,courseType:document.querySelector("#rec-course").value,seconds:h*3600+m*60+s};
     }
-    state.performances[key] = [...(state.performances[key] || []),perf];
-    save(); closeModal(); render();
+    const previous = state.performances[key] || [];
+    state.performances[key] = [...previous,perf];
+    if (!save()) {
+      state.performances[key] = previous;
+      return;
+    }
+    closeModal(); render();
   });
 }
 
 function openAdminModal() {
-  const factors = state.femaleRunning?.factors || { "5 km":1.12,"10 km":1.12,"Semi-marathon":1.12,"Marathon":1.12 };
+  const factors = { ...(state.femaleRunning?.factors || { "5 km":1.12,"10 km":1.12,"Semi-marathon":1.12,"Marathon":1.12 }) };
   modal("Seuils Running féminins", `
     <div class="warning" style="margin-bottom:14px">Facteurs préliminaires appliqués aux seuils hommes pour créer des tableaux femmes indépendants. Ils sont modifiables et doivent être recalibrés avec de vraies données.</div>
     <div class="form-grid">
@@ -532,13 +670,18 @@ function openAdminModal() {
       const factor = Number(document.querySelector("#"+id).value);
       next[name] = runningMaleRows[name].map(rankRow => rankRow.map(seconds => Math.round(seconds * factor)));
     }
+    const previous = state.femaleRunning;
     state.femaleRunning = { ...next, factors };
     for (const name of Object.keys(runningMaleRows)) {
       const id = `factor-${name.replace(/[^a-z]/gi,"")}`;
       factors[name] = Number(document.querySelector("#"+id).value);
     }
     state.femaleRunning.factors = factors;
-    save(); closeModal(); render();
+    if (!save()) {
+      state.femaleRunning = previous;
+      return;
+    }
+    closeModal(); render();
   });
 }
 
