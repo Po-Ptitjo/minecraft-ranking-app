@@ -13,6 +13,7 @@ const defaultProfile = {
   weight: 80,
   height: 180,
   avatar: "S",
+  avatarBorderColor: "#a9ca75",
   unit: "kg",
   createdAt: new Date().toISOString()
 };
@@ -161,6 +162,10 @@ window.addEventListener("appinstalled", () => {
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[c]));
+}
+
+function safeAvatarBorderColor(value) {
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : "#a9ca75";
 }
 
 function rankLabel(result) { return result ? `${result.rank} ${result.division}` : "Non classé"; }
@@ -327,7 +332,7 @@ function dashboard() {
     <section class="grid dashboard-grid">
       <article class="profile-card">
         <div class="profile-row">
-          <div class="avatar">${profile.avatarPhoto ? `<img class="avatar-image" src="${escapeHtml(profile.avatarPhoto)}" alt="Photo de profil">` : escapeHtml(profile.avatar || profile.nickname?.[0] || "S")}</div>
+          <div class="avatar" style="--avatar-border-color:${safeAvatarBorderColor(profile.avatarBorderColor)}">${profile.avatarPhoto ? `<img class="avatar-image" src="${escapeHtml(profile.avatarPhoto)}" alt="Photo de profil">` : escapeHtml(profile.avatar || profile.nickname?.[0] || "S")}</div>
           <div><div class="eyebrow">${escapeHtml(profile.sex || "Joueur")}</div><h2>${escapeHtml(profile.nickname)}</h2><div class="muted small">Membre depuis ${new Date(profile.createdAt).toLocaleDateString("fr-FR")}</div></div>
         </div>
         <div class="profile-meta">
@@ -576,9 +581,10 @@ function openProfileModal() {
       <div class="field"><label>Pseudonyme</label><input id="profile-nickname" value="${escapeHtml(p.nickname)}"></div>
       <div class="field"><label>Initiales (si aucune photo)</label><input id="profile-avatar" maxlength="4" value="${escapeHtml(p.avatar)}"></div>
       <div class="field full"><label>Photo de profil</label><div class="profile-photo-picker">
-        <div class="avatar" id="profile-photo-preview">${p.avatarPhoto ? `<img class="avatar-image" src="${escapeHtml(p.avatarPhoto)}" alt="Aperçu de la photo">` : escapeHtml(p.avatar || p.nickname?.[0] || "S")}</div>
+        <div class="avatar" id="profile-photo-preview" style="--avatar-border-color:${safeAvatarBorderColor(p.avatarBorderColor)}">${p.avatarPhoto ? `<img class="avatar-image" src="${escapeHtml(p.avatarPhoto)}" alt="Aperçu de la photo">` : escapeHtml(p.avatar || p.nickname?.[0] || "S")}</div>
         <input id="profile-photo" type="file" accept="image/*">
       </div></div>
+      <div class="field"><label for="profile-avatar-border-color">Couleur du contour de la PP</label><input id="profile-avatar-border-color" type="color" value="${safeAvatarBorderColor(p.avatarBorderColor)}"></div>
       <div class="warning full">Les données sont enregistrées dans ce navigateur et restent après les mises à jour du site. Elles ne sont pas synchronisées entre appareils; télécharge une sauvegarde JSON régulièrement.</div>
       <div class="field full"><label>Sauvegarde des données</label><div class="data-backup-actions">
         <button class="secondary" type="button" id="export-data">Exporter en JSON</button>
@@ -593,6 +599,7 @@ function openProfileModal() {
     const previousProfile = { ...state.profile };
     state.profile.nickname = document.querySelector("#profile-nickname").value.trim() || "Joueur";
     state.profile.avatar = document.querySelector("#profile-avatar").value.trim() || state.profile.nickname[0];
+    state.profile.avatarBorderColor = document.querySelector("#profile-avatar-border-color").value;
     if (selectedPhoto) state.profile.avatarPhoto = selectedPhoto;
     state.profile.sex = document.querySelector("#profile-sex").value;
     state.profile.age = document.querySelector("#profile-age").value;
@@ -622,6 +629,9 @@ function openProfileModal() {
       event.target.value = "";
       alert(error.message);
     }
+  });
+  document.querySelector("#profile-avatar-border-color").addEventListener("input", event => {
+    document.querySelector("#profile-photo-preview").style.setProperty("--avatar-border-color", safeAvatarBorderColor(event.target.value));
   });
 }
 

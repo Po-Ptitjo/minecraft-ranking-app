@@ -87,7 +87,7 @@ h2 { font-size: 14px; }
 .avatar {
   width: 82px; height: 82px; border-radius: 14px;
   background: linear-gradient(135deg, #86a95a, #354e2b);
-  border: 3px solid #a9ca75;
+  border: 3px solid var(--avatar-border-color, #a9ca75);
   display: grid; place-items: center;
   font-family: "Press Start 2P", monospace; font-size: 20px; font-weight: 400;
   box-shadow: inset 0 0 0 4px rgba(0,0,0,.18);
@@ -232,6 +232,7 @@ h2 { font-size: 14px; }
   border: 1px solid #35404a; border-radius: 8px;
   height: 43px; padding: 0 11px;
 }
+.field input[type="color"] { width: 72px; padding: 4px; cursor: pointer; }
 .field input:focus, .field select:focus { outline: 2px solid rgba(133,184,63,.35); border-color: #779b46; }
 .warning {
   border: 1px solid #594e2e; background: #292418;
