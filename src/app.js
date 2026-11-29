@@ -1,5 +1,5 @@
 import "./styles.css";
-import { RANKS, RANK_COLORS, getRankAtThresholds, getNextThreshold, equivalentTo10, kgToLb, lbToKg, secondsToTime, timeToSeconds } from "./ranking.js";
+import { RANKS, RANK_COLORS, getRankAtThresholds, getNextThreshold, getEstimatedTopPercentile, equivalentTo10, kgToLb, lbToKg, secondsToTime, timeToSeconds } from "./ranking.js";
 import { muscleRows, powerRows, calisthenicsRows, runningMaleRows, muscleExercises } from "./data.js";
 
 const app = document.querySelector("#app");
@@ -97,13 +97,27 @@ function allExerciseKeys() {
 }
 
 function resultForKey(key) {
+  return rankForPerformance(key, latestPerformance(key));
+}
+
+function rankForPerformance(key, performance) {
+  if (!performance) return null;
   const { type, name } = parseKey(key);
-  const perf = latestPerformance(key);
-  if (type === "muscle") return rankForMuscle(name, perf);
-  if (type === "power") return rankForPower(name, perf);
-  if (type === "cal") return rankForCal(name, perf);
-  if (type === "run") return rankForRunning(name, perf);
+  if (type === "muscle") return rankForMuscle(name, performance);
+  if (type === "power") return rankForPower(name, performance);
+  if (type === "cal") return rankForCal(name, performance);
+  if (type === "run") {
+    if (performance.courseType === "Trail") return null;
+    return rankForRunning(name, performance);
+  }
   return null;
+}
+
+function percentileLabel(result) {
+  const estimate = getEstimatedTopPercentile(result);
+  if (!estimate) return "";
+  const value = estimate.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  return `Top ${estimate.upperBound ? "≤ " : "~"}${value} % estimé`;
 }
 
 function parseKey(key) {
@@ -215,7 +229,8 @@ function dashboard() {
       <div class="section-title"><h2>Progression récente</h2></div>
       ${recent.length ? `<div class="history-list">${recent.map(({key,perf}) => {
         const {name} = parseKey(key);
-        return `<div class="history-row"><span class="muted small">${new Date(perf.date).toLocaleDateString("fr-FR")}</span><strong>${escapeHtml(name)}</strong><span class="muted small">${performanceSummary(key,perf)}</span><span>${rankLabel(resultForKey(key))}</span></div>`;
+        const result = rankForPerformance(key,perf);
+        return `<div class="history-row"><span class="muted small">${new Date(perf.date).toLocaleDateString("fr-FR")}</span><strong>${escapeHtml(name)}</strong><span class="muted small">${performanceSummary(key,perf)}</span><span>${rankLabel(result)}<small class="percentile-label">${percentileLabel(result)}</small></span></div>`;
       }).join("")}</div>` : `<p class="muted">Ajoute une performance pour commencer ta progression.</p>`}
     </section>
 
@@ -283,7 +298,7 @@ function exerciseCard(key, name, icon, type) {
   return `<article class="exercise-card">
     <div class="exercise-card-head">${exerciseBadgeIcon(type)}<div><div class="muted small">${name}</div><h3>${escapeHtml(name)}</h3></div></div>
     <div class="performance-panel">
-      <div class="performance-copy"><span class="muted small">PERFORMANCE · RANG</span><strong class="rank-name" style="color:${result ? RANK_COLORS[result.rank] : "#98a3ad"}">${rankLabel(result)}</strong><span class="muted small">${escapeHtml(performanceText)}</span></div>
+      <div class="performance-copy"><span class="muted small">PERFORMANCE · RANG</span><strong class="rank-name" style="color:${result ? RANK_COLORS[result.rank] : "#98a3ad"}">${rankLabel(result)}</strong><span class="muted small">${escapeHtml(performanceText)}</span>${result ? `<span class="percentile-label">${percentileLabel(result)}</span>` : ""}</div>
       ${earnedBadge(result)}
     </div>
     <div class="progress-track"><div class="progress-fill" style="width:${progress}%;background:${result ? RANK_COLORS[result.rank] : "#6f7d86"}"></div></div>
@@ -317,7 +332,7 @@ function categoryPage(type) {
   const page = config[type];
   return `<main class="main">
     <div class="page-head"><div><div class="eyebrow">${page.eyebrow}</div><h1>${page.title}</h1></div></div>
-    <div class="warning" style="margin-bottom:16px">Les seuils sont des estimations de conception, pas des percentiles scientifiquement validés. Pour les machines, les performances varient selon le modèle.</div>
+    <div class="warning" style="margin-bottom:16px">Les rangs et mentions « Top X % » sont des estimations indicatives, pas des statistiques scientifiques. Pour les machines, les performances varient selon le modèle.</div>
     <section class="grid exercise-grid">${page.cards.join("")}</section>
   </main>`;
 }
@@ -336,7 +351,7 @@ function runningCard(name, index) {
   return `<article class="exercise-card running-card">
     <div class="exercise-card-head">${exerciseBadgeIcon("run")}<div><div class="muted small">${name}</div><h3>${name === "Semi-marathon" ? "HALF MARATHON" : name.toUpperCase()}</h3></div></div>
     <div class="performance-panel">
-      <div class="performance-copy"><span class="muted small">MEILLEUR CHRONO · RANG</span><strong class="rank-name" style="color:${result ? RANK_COLORS[result.rank] : "#98a3ad"}">${rankLabel(result)}</strong><span class="muted small">${best ? `PB ${secondsToTime(best.seconds)} · Allure ${secondsToTime(pace)} /km` : "Aucun chrono routier enregistré"}</span></div>
+      <div class="performance-copy"><span class="muted small">MEILLEUR CHRONO · RANG</span><strong class="rank-name" style="color:${result ? RANK_COLORS[result.rank] : "#98a3ad"}">${rankLabel(result)}</strong><span class="muted small">${best ? `PB ${secondsToTime(best.seconds)} · Allure ${secondsToTime(pace)} /km` : "Aucun chrono routier enregistré"}</span>${result ? `<span class="percentile-label">${percentileLabel(result)}</span>` : ""}</div>
       ${earnedBadge(result)}
     </div>
     <div class="progress-track"><div class="progress-fill" style="width:${progress}%;background:${result ? RANK_COLORS[result.rank] : "#6f7d86"}"></div></div>
@@ -348,7 +363,7 @@ function runningPage() {
   const cards = Object.keys(runningMaleRows).map((name,i) => runningCard(name,i)).join("");
   return `<main class="main">
     <div class="page-head"><div><div class="eyebrow">Course à pied</div><h1>Running</h1></div></div>
-    <div class="warning" style="margin-bottom:16px">Classement principal sur route uniquement. Les temps sont nets et les tableaux sont distincts hommes/femmes. Les seuils féminins sont actuellement estimatifs et modifiables.</div>
+    <div class="warning" style="margin-bottom:16px">Classement principal sur route uniquement. Les temps sont nets et les tableaux sont distincts hommes/femmes. Les mentions « Top X % » sont indicatives, pas des statistiques mesurées.</div>
     <section class="grid running-grid">${cards}</section>
   </main>`;
 }
@@ -428,6 +443,20 @@ function modal(title, body, onSave) {
   document.body.appendChild(div);
   div.querySelectorAll("[data-close-modal]").forEach(b => b.addEventListener("click", closeModal));
   div.querySelector("#modal-save").addEventListener("click", onSave);
+  div.querySelectorAll("[data-delete-perf]").forEach(button => button.addEventListener("click", () => {
+    const data = button.dataset.deletePerf;
+    const lastColon = data.lastIndexOf(":");
+    const key = data.slice(0,lastColon);
+    const index = Number(data.slice(lastColon+1));
+    const history = state.performances[key];
+    if (!Array.isArray(history) || !Number.isInteger(index) || index < 0 || index >= history.length) return;
+    history.splice(index,1);
+    if (history.length === 0) delete state.performances[key];
+    save();
+    closeModal();
+    render();
+    openRecordModal(key);
+  }));
   div.addEventListener("click", e => { if (e.target === div) closeModal(); });
 }
 
@@ -522,7 +551,8 @@ function historySection(key, items) {
     if (type === "muscle" && p.machine) detail += ` · ${escapeHtml(p.machine)}`;
     if (type === "power" && p.status) detail += ` · ${escapeHtml(p.status)}`;
     if (type === "run" && p.courseType) detail += ` · ${escapeHtml(p.courseType)} · ${escapeHtml(p.sex)}`;
-    return `<div class="history-row"><span class="muted small">${new Date(p.date).toLocaleDateString("fr-FR")}</span><strong>${escapeHtml(detail)}</strong><span class="muted small">${rankLabel(resultForKey(key))}</span><button class="text-btn" data-delete-perf="${escapeHtml(key)}:${originalIndex}">Suppr.</button></div>`;
+    const result = rankForPerformance(key,p);
+    return `<div class="history-row"><span class="muted small">${new Date(p.date).toLocaleDateString("fr-FR")}</span><strong>${escapeHtml(detail)}</strong><span class="muted small">${rankLabel(result)}<small class="percentile-label">${percentileLabel(result)}</small></span><button class="text-btn" data-delete-perf="${escapeHtml(key)}:${originalIndex}">Suppr.</button></div>`;
   }).join("")}</div></div>`;
 }
 
@@ -560,15 +590,6 @@ function render() {
   document.querySelector("[data-open-profile]")?.addEventListener("click", openProfileModal);
   document.querySelector("[data-open-admin]")?.addEventListener("click", openAdminModal);
   document.querySelectorAll("[data-record]").forEach(button => button.addEventListener("click", () => openRecordModal(button.dataset.record)));
-  document.querySelectorAll("[data-delete-perf]").forEach(button => button.addEventListener("click", () => {
-    const data = button.dataset.deletePerf;
-    const lastColon = data.lastIndexOf(":");
-    const key = data.slice(0,lastColon);
-    const index = Number(data.slice(lastColon+1));
-    state.performances[key].splice(index,1);
-    save();
-    closeModal();
-  }));
 }
 
 render();

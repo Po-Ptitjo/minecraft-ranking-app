@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getRankAtThresholds, equivalentTo10, timeToSeconds } from "./ranking.js";
+import { getRankAtThresholds, getEstimatedTopPercentile, equivalentTo10, timeToSeconds } from "./ranking.js";
 import { powerRows } from "./data.js";
 
 test("squat 160kg/80kg reaches Elder Guardian 3", () => {
@@ -28,4 +28,10 @@ test("running threshold is reversed", () => {
 test("time parser accepts clock formats", () => {
   assert.equal(timeToSeconds("18:00"), 1080);
   assert.equal(timeToSeconds("1:02:30"), 3750);
+});
+
+test("rank divisions map to indicative percentile estimates", () => {
+  assert.equal(getEstimatedTopPercentile({ rank: "Warden", division: 2 }).value, 3);
+  assert.deepEqual(getEstimatedTopPercentile({ rank: "Ender Dragon", division: 3 }), { value: 0.1, upperBound: true });
+  assert.equal(getEstimatedTopPercentile(null), null);
 });
