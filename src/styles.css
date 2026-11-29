@@ -166,6 +166,7 @@ h2 { font-size: 14px; }
 }
 .performance-copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .performance-copy .rank-name { overflow-wrap: anywhere; }
+.percentile-label { display: block; color: #b6d681; font-size: 10px; line-height: 1.4; }
 .rank-name { font-family: "Press Start 2P", "Silkscreen", monospace; font-size: 11px; line-height: 1.7; }
 .earned-badge-frame {
   flex: 0 0 100px; width: 100px; height: 78px;

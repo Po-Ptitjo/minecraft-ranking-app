@@ -14,6 +14,29 @@ export const RANK_COLORS = {
   "Ender Dragon": "#a678d1"
 };
 
+export const RANK_PERCENTILE_BANDS = [
+  [70, 100],
+  [50, 70],
+  [30, 50],
+  [15, 30],
+  [5, 15],
+  [1, 5],
+  [0.1, 1],
+  [0.1, 0.1]
+];
+
+export function getEstimatedTopPercentile(result) {
+  if (!result) return null;
+  const rankIndex = RANKS.indexOf(result.rank);
+  if (rankIndex < 0 || result.division < 1 || result.division > 3) return null;
+  if (rankIndex === RANKS.length - 1) return { value: 0.1, upperBound: true };
+  const [best, worst] = RANK_PERCENTILE_BANDS[rankIndex];
+  return {
+    value: worst + (best - worst) * ((result.division - 1) / 2),
+    upperBound: false
+  };
+}
+
 export function getRankAtThresholds(value, thresholds, descending = true) {
   let found = null;
   for (let rankIndex = 0; rankIndex < RANKS.length; rankIndex++) {
