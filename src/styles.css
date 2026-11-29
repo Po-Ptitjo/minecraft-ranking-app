@@ -162,6 +162,20 @@ h2 { font-size: 14px; }
 }
 .exercise-icon--powerlifting { background: #050505; border-color: #414141; }
 .exercise-card h3 { font-size: 16px; }
+.rank-targets { margin-top: 12px; border-top: 1px solid var(--line); }
+.rank-targets summary { padding: 11px 0 3px; color: #b6d681; font-size: 12px; font-weight: 700; cursor: pointer; }
+.rank-targets-note { margin: 8px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.rank-targets-scroll { overflow-x: auto; }
+.rank-targets-table { width: 100%; min-width: 430px; border-collapse: collapse; font-size: 11px; }
+.rank-targets-table th, .rank-targets-table td { padding: 7px 5px; border-bottom: 1px solid var(--line); }
+.rank-targets-table thead th { color: var(--muted); font-weight: 600; text-align: center; }
+.rank-targets-table thead th:first-child { text-align: left; }
+.rank-targets-table td { text-align: center; white-space: nowrap; }
+.rank-target-name { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.rank-target-name img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.rank-targets-table td strong, .rank-targets-table td small { display: block; }
+.rank-targets-table td strong { font-size: 12px; }
+.rank-targets-table td small { margin-top: 2px; color: var(--muted); font-size: 9px; }
 .performance-panel {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   min-height: 100px; padding: 10px 11px; margin-top: 14px;
