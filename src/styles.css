@@ -61,6 +61,7 @@ button { cursor: pointer; }
   width: 38px; height: 38px; border: 1px solid var(--line);
   background: var(--panel); color: var(--text); border-radius: 8px;
 }
+.install-app-btn { padding: 8px 10px; white-space: nowrap; }
 
 .main { max-width: 1380px; margin: 0 auto; padding: 28px; }
 .page-head {

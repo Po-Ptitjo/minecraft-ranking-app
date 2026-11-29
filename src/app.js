@@ -4,6 +4,7 @@ import { muscleRows, powerRows, calisthenicsRows, runningMaleRows, muscleExercis
 
 const app = document.querySelector("#app");
 const BASE_URL = import.meta.env.BASE_URL;
+let deferredInstallPrompt = null;
 
 const defaultProfile = {
   nickname: "Steve",
@@ -147,6 +148,17 @@ window.addEventListener("hashchange", () => {
   render();
 });
 
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  render();
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  render();
+});
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[c]));
 }
@@ -284,7 +296,7 @@ function progressPercent(value, thresholds, descending) {
 
 function topbar() {
   return `<header class="topbar">
-    <div class="brand"><img class="brand-logo" src="${BASE_URL}minecraft-ranking-logo.jpg" alt=""> <span>Minecraft Ranking</span></div>
+    <div class="brand"><img class="brand-logo" src="${BASE_URL}minecraft-ranking-logo.webp" alt=""> <span>Minecraft Ranking</span></div>
     <nav class="nav">
       ${["dashboard","running","musculation","powerlifting","calisthenie"].map((item) => {
         const labels = {dashboard:"Dashboard",musculation:"Musculation",powerlifting:"Powerlifting",calisthenie:"Calisthénie",running:"Running"};
@@ -292,6 +304,7 @@ function topbar() {
       }).join("")}
     </nav>
     <div class="header-actions">
+      ${deferredInstallPrompt ? `<button class="secondary install-app-btn" data-install-app>Installer l’app</button>` : ""}
       <button class="icon-btn" data-open-profile title="Profil">◉</button>
       <button class="icon-btn" data-open-admin title="Administration">⚙</button>
     </div>
@@ -734,6 +747,19 @@ function render() {
   document.querySelector("[data-open-profile]")?.addEventListener("click", openProfileModal);
   document.querySelector("[data-open-admin]")?.addEventListener("click", openAdminModal);
   document.querySelectorAll("[data-record]").forEach(button => button.addEventListener("click", () => openRecordModal(button.dataset.record)));
+  document.querySelector("[data-install-app]")?.addEventListener("click", async () => {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    render();
+  });
+}
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(`${BASE_URL}sw.js`, { scope: BASE_URL })
+      .catch(error => console.error("Échec de l’installation hors ligne :", error));
+  });
 }
 
 render();
