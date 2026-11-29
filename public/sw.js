@@ -13,6 +13,14 @@ const STATIC_ASSETS = [
   "category-badges/powerlifting.jpg",
   "category-badges/running.jpg",
   "category-badges/calisthenics.jpg",
+  ...[
+    "bench.gif", "chest-press.webp", "curl-biceps.webp", "deadlift.avif",
+    "dev-couche-haltere.jpg",
+    "dips.avif", "hammer-curl.webp", "leg-curl.webp", "leg-extension.avif",
+    "leg-press.avif", "muscle-ups.avif", "pec-deck.webp", "pompes.jpg",
+    "pull-ups.gif", "running.webp", "shoulder-press.jpg", "squat.webp",
+    "tirage-horizontal.avif", "tirage-vertical.jpg", "triceps-cable.webp"
+  ].map(image => `exercise-images/${image}`),
   ...RANK_SLUGS.flatMap(rank => [1, 2, 3].map(division => `badges/${rank}-${division}.png`))
 ];
 

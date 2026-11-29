@@ -161,6 +161,8 @@ h2 { font-size: 14px; }
   background: #f3f4f3; border-color: #aeb8b3;
 }
 .exercise-icon--powerlifting { background: #050505; border-color: #414141; }
+.exercise-icon--illustration { width: 80px; height: 80px; flex-basis: 80px; background: #fff; border-color: #d3d8dc; }
+.exercise-icon--illustration img { object-fit: cover; }
 .exercise-card h3 { font-size: 16px; }
 .rank-targets { margin-top: 12px; border-top: 1px solid var(--line); }
 .rank-targets summary { padding: 11px 0 3px; color: #b6d681; font-size: 12px; font-weight: 700; cursor: pointer; }

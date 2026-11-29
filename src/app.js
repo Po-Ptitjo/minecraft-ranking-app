@@ -420,7 +420,7 @@ function exerciseCard(key, name, icon, type) {
   const performanceText = perf ? performanceSummary(key,perf) : "Aucune performance";
 
   return `<article class="exercise-card">
-    <div class="exercise-card-head">${exerciseBadgeIcon(type)}<div><div class="muted small">${name}</div><h3>${escapeHtml(name)}</h3></div></div>
+    <div class="exercise-card-head">${exerciseBadgeIcon(type, name)}<div><div class="muted small">${name}</div><h3>${escapeHtml(name)}</h3></div></div>
     <div class="performance-panel">
       <div class="performance-copy"><span class="muted small">PERFORMANCE · RANG</span><strong class="rank-name" style="color:${result ? RANK_COLORS[result.rank] : "#98a3ad"}">${rankLabel(result)}</strong><span class="muted small">${escapeHtml(performanceText)}</span>${result ? `<span class="percentile-label">${percentileLabel(result)}</span>` : ""}</div>
       ${earnedBadge(result)}
@@ -431,14 +431,47 @@ function exerciseCard(key, name, icon, type) {
   </article>`;
 }
 
-function exerciseBadgeIcon(type) {
-  const assets = {
+function exerciseBadgeIcon(type, name) {
+  const illustrations = {
+    muscle: {
+      "Chest Press Machine assise": "chest-press.webp",
+      "Développé couché haltères": "dev-couche-haltere.jpg",
+      "Pec Deck": "pec-deck.webp",
+      "Tirage vertical": "tirage-vertical.jpg",
+      "Tirage horizontal": "tirage-horizontal.avif",
+      "Shoulder Press Machine": "shoulder-press.jpg",
+      "Curl biceps haltères": "curl-biceps.webp",
+      "Curl marteau": "hammer-curl.webp",
+      "Triceps câble": "triceps-cable.webp",
+      "Leg Extension Machine": "leg-extension.avif",
+      "Leg Curl Machine": "leg-curl.webp",
+      "Leg Press": "leg-press.avif"
+    },
+    power: {
+      "Back Squat": "squat.webp",
+      "Bench Press": "bench.gif",
+      "Deadlift": "deadlift.avif"
+    },
+    cal: {
+      "Dips": "dips.avif",
+      "Tractions": "pull-ups.gif",
+      "Pompes": "pompes.jpg",
+      "Muscle-ups": "muscle-ups.avif"
+    }
+  };
+  const illustration = type === "run" ? "running.webp" : illustrations[type]?.[name];
+  if (illustration) {
+    const alt = type === "run" ? `Illustration course à pied (${escapeHtml(name)})` : `Illustration de ${escapeHtml(name)}`;
+    return `<div class="exercise-icon exercise-icon--illustration"><img src="${BASE_URL}exercise-images/${illustration}" alt="${alt}" loading="lazy"></div>`;
+  }
+
+  const categoryAssets = {
     muscle: ["fitness.jpg", "musculation"],
     power: ["powerlifting.jpg", "powerlifting"],
     cal: ["calisthenics.jpg", "calisthenie"],
     run: ["running.jpg", "running"]
   };
-  const [image, category] = assets[type];
+  const [image, category] = categoryAssets[type];
   return `<div class="exercise-icon exercise-icon--${category}"><img src="${BASE_URL}category-badges/${image}" alt="" loading="lazy"></div>`;
 }
 
@@ -515,7 +548,7 @@ function runningCard(name, index) {
   const pace = best ? (Number(best.seconds) / ({ "5 km":5,"10 km":10,"Semi-marathon":21.0975,"Marathon":42.195 }[name])) : null;
 
   return `<article class="exercise-card running-card">
-    <div class="exercise-card-head">${exerciseBadgeIcon("run")}<div><div class="muted small">${name}</div><h3>${name === "Semi-marathon" ? "HALF MARATHON" : name.toUpperCase()}</h3></div></div>
+    <div class="exercise-card-head">${exerciseBadgeIcon("run", name)}<div><div class="muted small">${name}</div><h3>${name === "Semi-marathon" ? "HALF MARATHON" : name.toUpperCase()}</h3></div></div>
     <div class="performance-panel">
       <div class="performance-copy"><span class="muted small">MEILLEUR CHRONO · RANG</span><strong class="rank-name" style="color:${result ? RANK_COLORS[result.rank] : "#98a3ad"}">${rankLabel(result)}</strong><span class="muted small">${best ? `PB ${secondsToTime(best.seconds)} · Allure ${secondsToTime(pace)} /km` : "Aucun chrono routier enregistré"}</span>${result ? `<span class="percentile-label">${percentileLabel(result)}</span>` : ""}</div>
       ${earnedBadge(result)}
