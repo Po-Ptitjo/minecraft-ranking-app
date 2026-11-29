@@ -3,6 +3,7 @@ import { RANKS, RANK_COLORS, getRankAtThresholds, getNextThreshold, getEstimated
 import { muscleRows, powerRows, calisthenicsRows, runningMaleRows, muscleExercises } from "./data.js";
 
 const app = document.querySelector("#app");
+const BASE_URL = import.meta.env.BASE_URL;
 
 const defaultProfile = {
   nickname: "Steve",
@@ -150,7 +151,7 @@ function badgeMetal(division) {
 function badgeHtml(rank, division, unlocked) {
   const rankSlug = rank.toLowerCase().replaceAll(" ", "-");
   return `<div class="badge ${unlocked ? "" : "locked"}" style="--badge-metal:${badgeMetal(division)};--rank-color:${RANK_COLORS[rank]};">
-    <img class="badge-image" src="/badges/${rankSlug}-${division}.png" alt="${escapeHtml(rank)} niveau ${division}" loading="lazy">
+    <img class="badge-image" src="${BASE_URL}badges/${rankSlug}-${division}.png" alt="${escapeHtml(rank)} niveau ${division}" loading="lazy">
     <div class="badge-name">${escapeHtml(rank)} ${division}</div>
   </div>`;
 }
@@ -174,7 +175,7 @@ function progressPercent(value, thresholds, descending) {
 
 function topbar() {
   return `<header class="topbar">
-    <div class="brand"><img class="brand-logo" src="/minecraft-ranking-logo.jpg" alt=""> <span>Minecraft Ranking</span></div>
+    <div class="brand"><img class="brand-logo" src="${BASE_URL}minecraft-ranking-logo.jpg" alt=""> <span>Minecraft Ranking</span></div>
     <nav class="nav">
       ${["dashboard","running","musculation","powerlifting","calisthenie"].map((item) => {
         const labels = {dashboard:"Dashboard",musculation:"Musculation",powerlifting:"Powerlifting",calisthenie:"Calisthénie",running:"Running"};
@@ -248,14 +249,14 @@ function dashboard() {
 
 function categoryCard(routeName, icon, title, subtitle) {
   return `<button class="category-card" data-route="${routeName}">
-    <div class="category-icon category-icon--${routeName}"><img src="/category-badges/${icon}" alt="" loading="lazy"></div><h3>${title}</h3><p>${subtitle}</p>
+    <div class="category-icon category-icon--${routeName}"><img src="${BASE_URL}category-badges/${icon}" alt="" loading="lazy"></div><h3>${title}</h3><p>${subtitle}</p>
   </button>`;
 }
 
 function rankBadgeThumb(result) {
   if (!result) return `<div class="rank-stat-badge empty">?</div>`;
   const slug = result.rank.toLowerCase().replaceAll(" ", "-");
-  return `<div class="rank-stat-badge"><img src="/badges/${slug}-${result.division}.png" alt="Badge ${escapeHtml(result.rank)} ${result.division}" loading="lazy"></div>`;
+  return `<div class="rank-stat-badge"><img src="${BASE_URL}badges/${slug}-${result.division}.png" alt="Badge ${escapeHtml(result.rank)} ${result.division}" loading="lazy"></div>`;
 }
 
 function performanceSummary(key, perf) {
@@ -314,13 +315,13 @@ function exerciseBadgeIcon(type) {
     run: ["running.jpg", "running"]
   };
   const [image, category] = assets[type];
-  return `<div class="exercise-icon exercise-icon--${category}"><img src="/category-badges/${image}" alt="" loading="lazy"></div>`;
+  return `<div class="exercise-icon exercise-icon--${category}"><img src="${BASE_URL}category-badges/${image}" alt="" loading="lazy"></div>`;
 }
 
 function earnedBadge(result) {
   if (!result) return `<div class="earned-badge-frame empty"><span>Badge<br>à débloquer</span></div>`;
   const slug = result.rank.toLowerCase().replaceAll(" ", "-");
-  return `<div class="earned-badge-frame"><img src="/badges/${slug}-${result.division}.png" alt="Badge ${escapeHtml(result.rank)} ${result.division}" loading="lazy"></div>`;
+  return `<div class="earned-badge-frame"><img src="${BASE_URL}badges/${slug}-${result.division}.png" alt="Badge ${escapeHtml(result.rank)} ${result.division}" loading="lazy"></div>`;
 }
 
 function categoryPage(type) {
